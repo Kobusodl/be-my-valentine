@@ -17,15 +17,19 @@
       color: var(--text);
       overflow: hidden;
     }
+
+    /* BIGGER OPEN BUTTON */
     .open-btn{
       border: 0;
-      padding: 14px 18px;
+      padding: 20px 28px;          /* bigger */
       border-radius: 999px;
-      font-weight: 700;
+      font-weight: 800;
+      font-size: 20px;             /* bigger */
+      min-width: 220px;            /* bigger */
       cursor: pointer;
       background: #ff4d8d;
       color: #0b1020;
-      box-shadow: 0 10px 30px rgba(255,77,141,.35);
+      box-shadow: 0 14px 40px rgba(255,77,141,.35);
       transform: translateY(0);
       transition: transform .15s ease;
     }
@@ -52,7 +56,25 @@
       backdrop-filter: blur(10px);
       position: relative;
     }
-    h1 { margin: 0 0 8px; font-size: 26px; }
+
+    /* Close button (instead of closing when tapping outside) */
+    .close-btn{
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    h1 { margin: 6px 0 8px; font-size: 26px; }
     p { margin: 0 0 18px; color: var(--muted); line-height: 1.4; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; }
 
@@ -63,6 +85,7 @@
       font-weight: 800;
       cursor: pointer;
       min-width: 140px;
+      touch-action: manipulation; /* helps on mobile */
     }
     #yesBtn { background: #31d07f; color: #07140f; }
     #noBtn  { background: #ff3355; color: #fff; position: relative; }
@@ -75,7 +98,7 @@
     }
     .toast.show { display: block; }
 
-    /* Floating “No” layer (moves around the screen) */
+    /* Floating “No” button layer */
     #noFloat {
       position: fixed;
       z-index: 9999;
@@ -89,7 +112,9 @@
   <button class="open-btn" id="openBtn">Open 💘</button>
 
   <div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="title">
-    <div class="modal">
+    <div class="modal" id="modalCard">
+      <button class="close-btn" id="closeBtn" aria-label="Close">×</button>
+
       <h1 id="title">Will you be my Valentine? 💘</h1>
       <p id="subtitle">Please choose wisely 😌</p>
 
@@ -102,12 +127,14 @@
     </div>
   </div>
 
-  <!-- A “floating” No button we can reposition -->
   <button class="btn" id="noFloat">No 🙄</button>
 
 <script>
   const openBtn = document.getElementById("openBtn");
   const backdrop = document.getElementById("backdrop");
+  const modalCard = document.getElementById("modalCard");
+  const closeBtn = document.getElementById("closeBtn");
+
   const yesBtn = document.getElementById("yesBtn");
   const noBtn = document.getElementById("noBtn");
   const noFloat = document.getElementById("noFloat");
@@ -143,13 +170,18 @@
 
   let dodges = 0;
   function activateDodgeMode() {
-    // Hide “No” in the modal and replace with floating “No”
     noBtn.style.display = "none";
     noFloat.style.display = "block";
     moveNoButton();
   }
 
-  function dodge() {
+  function dodge(e) {
+    // Prevent the tap/click from “falling through” to the backdrop (mobile fix)
+    if (e) {
+      e.preventDefault?.();
+      e.stopPropagation?.();
+    }
+
     dodges++;
     moveNoButton();
 
@@ -159,7 +191,7 @@
     if (dodges === 10) showToast("Respect for the effort 🫡");
   }
 
-  openBtn.addEventListener("click", () => {
+  function openModal() {
     backdrop.classList.add("show");
     toast.classList.remove("show");
     dodges = 0;
@@ -167,35 +199,40 @@
     // Reset state
     noBtn.style.display = "inline-block";
     noFloat.style.display = "none";
-  });
+  }
 
-  // Close if you click outside the card (optional)
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop) backdrop.classList.remove("show");
-  });
+  function closeModal() {
+    backdrop.classList.remove("show");
+  }
+
+  openBtn.addEventListener("click", openModal);
+  closeBtn.addEventListener("click", closeModal);
+
+  // IMPORTANT CHANGE:
+  // We DO NOT close the modal when clicking the backdrop anymore.
+  // This prevents “missing the No” from accidentally closing the modal.
+  // (So tapping anywhere outside just does nothing.)
+
+  // Also stop clicks inside the card from bubbling (safe)
+  modalCard.addEventListener("click", (e) => e.stopPropagation());
 
   yesBtn.addEventListener("click", () => {
     showToast("YAYYYY 💘✨ Screenshot this and send it back 😄");
-    // You can also redirect to a cute page:
-    // setTimeout(()=> location.href="https://example.com", 1200);
   });
 
-  // When user hovers/touches “No”, switch to dodge mode
-  // Desktop hover:
+  // Hover/touch on “No” activates dodge mode
   noBtn.addEventListener("mouseenter", () => activateDodgeMode());
 
-  // Mobile touch (first tap activates dodge):
   noBtn.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    e.stopPropagation();
     activateDodgeMode();
   }, {passive:false});
 
-  // The floating No dodges on hover or touch
+  // Floating No dodges
   noFloat.addEventListener("mouseenter", dodge);
-  noFloat.addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    dodge();
-  }, {passive:false});
+  noFloat.addEventListener("touchstart", dodge, {passive:false});
+  noFloat.addEventListener("click", dodge);
 
   // Keep it on-screen when resizing/rotating
   window.addEventListener("resize", () => {
