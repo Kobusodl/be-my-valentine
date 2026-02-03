@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>💘 Valentine?</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121a33; --text:#f7f7ff; --muted:#b8c0ff; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(1000px 600px at 50% 20%, #1b2b6b 0%, var(--bg) 55%, #050714 100%);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      overflow: hidden;
+    }
+    .open-btn{
+      border: 0;
+      padding: 14px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #ff4d8d;
+      color: #0b1020;
+      box-shadow: 0 10px 30px rgba(255,77,141,.35);
+      transform: translateY(0);
+      transition: transform .15s ease;
+    }
+    .open-btn:hover { transform: translateY(-1px); }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .backdrop.show { display: flex; }
+
+    .modal {
+      width: min(520px, 92vw);
+      background: rgba(18, 26, 51, .92);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      backdrop-filter: blur(10px);
+      position: relative;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    p { margin: 0 0 18px; color: var(--muted); line-height: 1.4; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    .btn {
+      border: 0;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      min-width: 140px;
+    }
+    #yesBtn { background: #31d07f; color: #07140f; }
+    #noBtn  { background: #ff3355; color: #fff; position: relative; }
+
+    .toast {
+      margin-top: 14px;
+      font-weight: 700;
+      color: #fff;
+      display: none;
+    }
+    .toast.show { display: block; }
+
+    /* Floating “No” layer (moves around the screen) */
+    #noFloat {
+      position: fixed;
+      z-index: 9999;
+      display: none;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <button class="open-btn" id="openBtn">Open 💘</button>
+
+  <div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="modal">
+      <h1 id="title">Will you be my Valentine? 💘</h1>
+      <p id="subtitle">Please choose wisely 😌</p>
+
+      <div class="row">
+        <button class="btn" id="yesBtn">Yes 😍</button>
+        <button class="btn" id="noBtn">No 🙄</button>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <!-- A “floating” No button we can reposition -->
+  <button class="btn" id="noFloat">No 🙄</button>
+
+<script>
+  const openBtn = document.getElementById("openBtn");
+  const backdrop = document.getElementById("backdrop");
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn = document.getElementById("noBtn");
+  const noFloat = document.getElementById("noFloat");
+  const toast = document.getElementById("toast");
+  const subtitle = document.getElementById("subtitle");
+
+  // Optional: personalize via ?name=Anika
+  const params = new URLSearchParams(location.search);
+  const name = params.get("name");
+  if (name) subtitle.textContent = `${name}, please choose wisely 😌`;
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+  }
+
+  function rand(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+  function moveNoButton() {
+    const pad = 16;
+    const w = noFloat.offsetWidth || 160;
+    const h = noFloat.offsetHeight || 48;
+
+    const maxX = window.innerWidth - w - pad;
+    const maxY = window.innerHeight - h - pad;
+
+    const x = rand(pad, Math.max(pad, maxX));
+    const y = rand(pad, Math.max(pad, maxY));
+
+    noFloat.style.left = x + "px";
+    noFloat.style.top  = y + "px";
+  }
+
+  let dodges = 0;
+  function activateDodgeMode() {
+    // Hide “No” in the modal and replace with floating “No”
+    noBtn.style.display = "none";
+    noFloat.style.display = "block";
+    moveNoButton();
+  }
+
+  function dodge() {
+    dodges++;
+    moveNoButton();
+
+    if (dodges === 1) showToast("Oh… you tried to say no? 😏");
+    if (dodges === 3) showToast("Nope. Not happening 😭");
+    if (dodges === 6) showToast("Okay okay… just press YES already 😂");
+    if (dodges === 10) showToast("Respect for the effort 🫡");
+  }
+
+  openBtn.addEventListener("click", () => {
+    backdrop.classList.add("show");
+    toast.classList.remove("show");
+    dodges = 0;
+
+    // Reset state
+    noBtn.style.display = "inline-block";
+    noFloat.style.display = "none";
+  });
+
+  // Close if you click outside the card (optional)
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) backdrop.classList.remove("show");
+  });
+
+  yesBtn.addEventListener("click", () => {
+    showToast("YAYYYY 💘✨ Screenshot this and send it back 😄");
+    // You can also redirect to a cute page:
+    // setTimeout(()=> location.href="https://example.com", 1200);
+  });
+
+  // When user hovers/touches “No”, switch to dodge mode
+  // Desktop hover:
+  noBtn.addEventListener("mouseenter", () => activateDodgeMode());
+
+  // Mobile touch (first tap activates dodge):
+  noBtn.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    activateDodgeMode();
+  }, {passive:false});
+
+  // The floating No dodges on hover or touch
+  noFloat.addEventListener("mouseenter", dodge);
+  noFloat.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    dodge();
+  }, {passive:false});
+
+  // Keep it on-screen when resizing/rotating
+  window.addEventListener("resize", () => {
+    if (noFloat.style.display === "block") moveNoButton();
+  });
+</script>
+</body>
+</html>
